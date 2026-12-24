@@ -27,6 +27,12 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "shortDescription": "Local-first workbench for makers, hardware builders, and students.",
     "longDescription": "Manage parts, projects, budgets, 3D STL revisions, print schedules, and lessons locally with optional AI assistance.",
     "copyright": "Copyright (c) 2026 Rupy.AI Contributors",

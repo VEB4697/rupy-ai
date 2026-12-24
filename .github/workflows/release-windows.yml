@@ -26,7 +26,13 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install dependencies
-        run: npm ci
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Run unit tests, type check, and web build
         run: |
@@ -37,15 +43,19 @@ jobs:
       - name: Secret scan before packaging
         shell: bash
         run: |
-          ! grep -rnIE '(AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|SUPABASE_SERVICE_ROLE_KEY=[^$]|RESEND_API_KEY=[^$]|BEGIN .* PRIVATE KEY)' src index.html package.json
+          ! grep -rnIE 'AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|SUPABASE_SERVICE_ROLE_KEY\s*=\s*["'"'"'][^"'"'"']|RESEND_API_KEY\s*=\s*["'"'"'][^"'"'"']|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' src server.ts index.html package.json
 
-      - name: Verify sidecar binaries are staged
+      - name: Verify icons and sidecar binaries are staged
         shell: pwsh
         run: |
-          $llama = "src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe"
-          $mark = "src-tauri/binaries/markitdown-mcp-x86_64-pc-windows-msvc.exe"
-          if (-not (Test-Path $llama) -or -not (Test-Path $mark)) {
-            Write-Error "Missing Windows sidecar binaries in src-tauri/binaries/. Download pinned releases verified by SHA-256 before running the signed release build."
+          $required = @(
+            "src-tauri/icons/icon.ico",
+            "src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe",
+            "src-tauri/binaries/markitdown-mcp-x86_64-pc-windows-msvc.exe"
+          )
+          $missing = $required | Where-Object { -not (Test-Path $_) }
+          if ($missing.Count -gt 0) {
+            Write-Error "Missing required Windows release files:`n$($missing -join "`n")`nDownload pinned sidecar releases verified by SHA-256 before running the signed release build."
             exit 1
           }
 
@@ -69,9 +79,18 @@ jobs:
           if (-not $setup) { throw "NSIS setup executable not found." }
           $target = "Rupy.AI-windows-x64-setup.exe"
           Copy-Item $setup.FullName $target -Force
-          $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
-          "$hash  $target" | Out-File -Encoding ascii "SHA256SUMS.txt"
-          Write-Host "Built $target ($hash)"
+          $files = @($target)
+          $sig = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe.sig" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($sig) {
+            Copy-Item $sig.FullName "$target.sig" -Force
+            $files += "$target.sig"
+          }
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            "$hash  $f"
+          }
+          $lines | Out-File -Encoding ascii "SHA256SUMS.txt"
+          Get-Content "SHA256SUMS.txt"
 
       - name: Upload installer & checksum artifacts
         uses: actions/upload-artifact@v4
@@ -79,4 +98,6 @@ jobs:
           name: Rupy.AI-windows-x64-setup
           path: |
             Rupy.AI-windows-x64-setup.exe
+            Rupy.AI-windows-x64-setup.exe.sig
             SHA256SUMS.txt
+          if-no-files-found: warn

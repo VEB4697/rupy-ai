@@ -9,6 +9,8 @@ coverage/
 
 # Desktop & release artifacts
 src-tauri/target/
+release/
+*.tar.gz
 *.exe
 *.msi
 *.sig

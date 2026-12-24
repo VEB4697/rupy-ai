@@ -3,8 +3,11 @@
 ; - Uninstall asks before deleting local user data / database backups
 
 !macro NSIS_HOOK_PREINSTALL
-  ; Placeholder: create timestamped backup of %APPDATA%\ai.rupy.workbench before migration
-  CreateDirectory "$APPDATA\ai.rupy.workbench\backups"
+  ; Back up existing local workspace data before upgrade migrations run (excludes large GGUF models & prior backups)
+  IfFileExists "$APPDATA\ai.rupy.workbench\*.*" 0 skip_backup
+    CreateDirectory "$APPDATA\ai.rupy.workbench\backups\pre-upgrade"
+    nsExec::ExecToLog 'powershell -NoProfile -NonInteractive -Command "Get-ChildItem -Path \"$env:APPDATA\ai.rupy.workbench\" -Exclude backups,models -ErrorAction SilentlyContinue | Copy-Item -Destination \"$env:APPDATA\ai.rupy.workbench\backups\pre-upgrade\" -Recurse -Force -ErrorAction SilentlyContinue"'
+  skip_backup:
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
