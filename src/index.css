@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    --wb-surface: #ffffff;
+    font-family: var(--font-sans);
+    background-color: #f3f2ee;
+    color: #1c1d1f;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    --wb-surface: #1a1d23;
+    background-color: #121417;
+    color: #e6e5e1;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #b4532a;
+    outline-offset: 2px;
+  }
+
+  html.dark :focus-visible {
+    outline-color: #d97b48;
+  }
+}
+
+/* Faint cutting-mat grid for the Workbench center work area (SPEC-02 §6) */
+.workbench-mat {
+  background-color: #f3f2ee;
+  background-image:
+    linear-gradient(to right, rgba(28, 29, 31, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 29, 31, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .workbench-mat {
+  background-color: #121417;
+  background-image:
+    linear-gradient(to right, rgba(230, 229, 225, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(230, 229, 225, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Single matte copper accent (SPEC-02 §6) */
+.rupy-btn-primary {
+  background-color: #a34923;
+  color: #ffffff;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rupy-btn-primary:hover:not(:disabled) {
+  background-color: #8c3d1c;
+}
+
+.dark .rupy-btn-primary {
+  background-color: #c25e32;
+  color: #ffffff;
+}
+
+.dark .rupy-btn-primary:hover:not(:disabled) {
+  background-color: #d46b3c;
+}
+
+.rupy-gradient-text {
+  color: #a34923;
+}
+
+.dark .rupy-gradient-text {
+  color: #e08a5a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

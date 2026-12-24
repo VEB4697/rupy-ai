@@ -1,0 +1,82 @@
+name: Release Windows Installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests, type check, and web build
+        run: |
+          npm test
+          npm run lint
+          npm run build
+
+      - name: Secret scan before packaging
+        shell: bash
+        run: |
+          ! grep -rnIE '(AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|SUPABASE_SERVICE_ROLE_KEY=[^$]|RESEND_API_KEY=[^$]|BEGIN .* PRIVATE KEY)' src index.html package.json
+
+      - name: Verify sidecar binaries are staged
+        shell: pwsh
+        run: |
+          $llama = "src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe"
+          $mark = "src-tauri/binaries/markitdown-mcp-x86_64-pc-windows-msvc.exe"
+          if (-not (Test-Path $llama) -or -not (Test-Path $mark)) {
+            Write-Error "Missing Windows sidecar binaries in src-tauri/binaries/. Download pinned releases verified by SHA-256 before running the signed release build."
+            exit 1
+          }
+
+      - name: Build signed Tauri 2 NSIS installer
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Rupy.AI ${{ github.ref_name }}"
+          releaseBody: "Draft Windows x64 installer release. Verify SHA-256 checksum before installing. Without an EV code-signing certificate, Windows SmartScreen may show an unrecognized app warning."
+          releaseDraft: true
+          prerelease: false
+
+      - name: Rename installer and generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS setup executable not found." }
+          $target = "Rupy.AI-windows-x64-setup.exe"
+          Copy-Item $setup.FullName $target -Force
+          $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
+          "$hash  $target" | Out-File -Encoding ascii "SHA256SUMS.txt"
+          Write-Host "Built $target ($hash)"
+
+      - name: Upload installer & checksum artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rupy.AI-windows-x64-setup
+          path: |
+            Rupy.AI-windows-x64-setup.exe
+            SHA256SUMS.txt

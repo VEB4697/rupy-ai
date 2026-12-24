@@ -1,0 +1,25 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Desktop & release artifacts
+src-tauri/target/
+*.exe
+*.msi
+*.sig
+*.gguf
+*.bin
+*.gcode
+*.gco
+*.bgcode
+
+# Local private records & test snapshots
+docs/invoices/
+*invoice*.pdf
+*receipt*.pdf
+.playwright-cli/

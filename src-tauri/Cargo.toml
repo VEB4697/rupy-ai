@@ -1,0 +1,16 @@
+[package]
+name = "rupy-ai"
+version = "1.3.0"
+description = "Rupy.AI local-first maker workspace (Tauri 2 desktop shell)"
+authors = ["Rupy.AI Contributors"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-updater = "2"

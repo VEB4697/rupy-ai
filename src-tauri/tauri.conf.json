@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Rupy.AI",
+  "version": "1.3.0",
+  "identifier": "ai.rupy.workbench",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:3000"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Rupy.AI — Local-First Maker Workspace",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "shortDescription": "Local-first workbench for makers, hardware builders, and students.",
+    "longDescription": "Manage parts, projects, budgets, 3D STL revisions, print schedules, and lessons locally with optional AI assistance.",
+    "copyright": "Copyright (c) 2026 Rupy.AI Contributors",
+    "externalBin": [
+      "binaries/llama-server",
+      "binaries/markitdown-mcp"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "perMachine",
+        "installerHooks": "./nsis/hooks.nsh",
+        "displayLanguageSelector": false,
+        "languages": ["English"],
+        "startMenuFolder": "Rupy.AI",
+        "createDesktopShortcut": "prompt"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY_FROM_CI_SECRET",
+      "endpoints": [
+        "https://github.com/OWNER/rupy-ai/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}
